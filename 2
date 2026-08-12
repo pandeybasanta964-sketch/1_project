@@ -1,0 +1,328 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { 
+  getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged 
+} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+import { 
+  getFirestore, collection, addDoc, updateDoc, doc, 
+  onSnapshot, query, orderBy, serverTimestamp 
+} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+// ================= FIREBASE CONFIGURATION =================
+const firebaseConfig = {
+  apiKey: "YOUR_FIREBASE_API_KEY",
+  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT_ID.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+// Application State
+let state = { products: [], vendors: [], transactions: [], savings: [], expenses: [] };
+
+// ================= AUTHENTICATION =================
+document.getElementById('login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = document.getElementById('login-email').value;
+  const pass = document.getElementById('login-password').value;
+  const errDiv = document.getElementById('login-error');
+  
+  try {
+    errDiv.classList.add('hidden');
+    await signInWithEmailAndPassword(auth, email, pass);
+  } catch (err) {
+    document.getElementById('login-error-text').textContent = err.message;
+    errDiv.classList.remove('hidden');
+  }
+});
+
+document.getElementById('logout-btn').addEventListener('click', () => signOut(auth));
+
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    document.getElementById('auth-screen').classList.add('hidden');
+    document.getElementById('app-screen').classList.remove('hidden');
+    initListeners();
+  } else {
+    document.getElementById('auth-screen').classList.remove('hidden');
+    document.getElementById('app-screen').classList.add('hidden');
+  }
+});
+
+// ================= REALTIME DATABASE LISTENERS =================
+function initListeners() {
+  onSnapshot(collection(db, "products"), (snap) => {
+    state.products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderStock();
+    populateDropdowns();
+  });
+
+  onSnapshot(collection(db, "vendors"), (snap) => {
+    state.vendors = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderVendors();
+    populateDropdowns();
+  });
+
+  onSnapshot(query(collection(db, "transactions"), orderBy("timestamp", "desc")), (snap) => {
+    state.transactions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderTransactions();
+    renderDashboard();
+    populateReturnDropdown();
+  });
+
+  onSnapshot(query(collection(db, "savings"), orderBy("timestamp", "desc")), (snap) => {
+    state.savings = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderSavings();
+  });
+
+  onSnapshot(query(collection(db, "expenses"), orderBy("timestamp", "desc")), (snap) => {
+    state.expenses = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderExpenses();
+    renderDashboard();
+  });
+}
+
+// ================= BUSINESS ACTIONS =================
+// 1. Issue Goods
+document.getElementById('form-issue').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const vId = document.getElementById('issue-vendor').value;
+  const pId = document.getElementById('issue-product').value;
+  const qty = parseFloat(document.getElementById('issue-qty').value);
+
+  const product = state.products.find(p => p.id === pId);
+  const vendor = state.vendors.find(v => v.id === vId);
+
+  if (product.stock < qty) return alert("Insufficient stock!");
+
+  await updateDoc(doc(db, "products", pId), { stock: product.stock - qty });
+
+  await addDoc(collection(db, "transactions"), {
+    vendorId: vId,
+    vendorName: vendor.name,
+    productId: pId,
+    productName: product.name,
+    sellingPrice: product.sellingPrice,
+    takenQty: qty,
+    returnedQty: 0,
+    soldQty: 0,
+    revenue: 0,
+    status: "OPEN",
+    timestamp: serverTimestamp(),
+    dateStr: new Date().toISOString().split('T')[0]
+  });
+
+  document.getElementById('form-issue').reset();
+  alert("Goods issued successfully!");
+  navigate('transactions');
+});
+
+// 2. Process Returns
+document.getElementById('form-return').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const txnId = document.getElementById('return-txn').value;
+  const retQty = parseFloat(document.getElementById('return-qty').value);
+
+  const txn = state.transactions.find(t => t.id === txnId);
+  if (retQty > txn.takenQty) return alert("Return quantity cannot exceed taken quantity!");
+
+  const soldQty = txn.takenQty - retQty;
+  const revenue = soldQty * txn.sellingPrice;
+
+  const product = state.products.find(p => p.id === txn.productId);
+  if (product) {
+    await updateDoc(doc(db, "products", txn.productId), { stock: product.stock + retQty });
+  }
+
+  await updateDoc(doc(db, "transactions", txnId), {
+    returnedQty: retQty,
+    soldQty: soldQty,
+    revenue: revenue,
+    status: "CLOSED"
+  });
+
+  document.getElementById('form-return').reset();
+  alert(`Return completed! Sold: ${soldQty}, Revenue: Rs. ${revenue}`);
+  navigate('transactions');
+});
+
+// 3. Modals & Saves
+document.getElementById('btn-save-prod').onclick = async () => {
+  await addDoc(collection(db, "products"), {
+    name: document.getElementById('prod-name').value,
+    stock: parseFloat(document.getElementById('prod-stock').value) || 0,
+    unit: document.getElementById('prod-unit').value || 'pcs',
+    buyingPrice: parseFloat(document.getElementById('prod-buy').value) || 0,
+    sellingPrice: parseFloat(document.getElementById('prod-sell').value) || 0
+  });
+  toggleModal('modal-product', false);
+};
+
+document.getElementById('btn-save-vendor').onclick = async () => {
+  await addDoc(collection(db, "vendors"), {
+    name: document.getElementById('v-name').value,
+    phone: document.getElementById('v-phone').value,
+    address: document.getElementById('v-address').value
+  });
+  toggleModal('modal-vendor', false);
+};
+
+document.getElementById('btn-save-saving').onclick = async () => {
+  await addDoc(collection(db, "savings"), {
+    vendorId: document.getElementById('sav-vendor').value,
+    amount: parseFloat(document.getElementById('sav-amount').value) || 0,
+    notes: document.getElementById('sav-notes').value,
+    timestamp: serverTimestamp(),
+    dateStr: new Date().toISOString().split('T')[0]
+  });
+  toggleModal('modal-saving', false);
+};
+
+document.getElementById('btn-save-expense').onclick = async () => {
+  await addDoc(collection(db, "expenses"), {
+    title: document.getElementById('exp-title').value,
+    amount: parseFloat(document.getElementById('exp-amount').value) || 0,
+    category: document.getElementById('exp-category').value,
+    timestamp: serverTimestamp(),
+    dateStr: new Date().toISOString().split('T')[0]
+  });
+  toggleModal('modal-expense', false);
+};
+
+// ================= RENDER FUNCTIONS =================
+function renderDashboard() {
+  const todayStr = new Date().toISOString().split('T')[0];
+  const todayTxns = state.transactions.filter(t => t.dateStr === todayStr && t.status === "CLOSED");
+  const todayRev = todayTxns.reduce((sum, t) => sum + (t.revenue || 0), 0);
+  const totalExp = state.expenses.reduce((sum, e) => sum + (e.amount || 0), 0);
+  const totalRev = state.transactions.reduce((sum, t) => sum + (t.revenue || 0), 0);
+
+  document.getElementById('dash-today-rev').textContent = `Rs. ${todayRev}`;
+  document.getElementById('dash-today-count').textContent = todayTxns.length;
+  document.getElementById('dash-vendors').textContent = state.vendors.length;
+  document.getElementById('dash-stock').textContent = state.products.length;
+  document.getElementById('dash-month-rev').textContent = `Rs. ${totalRev}`;
+  document.getElementById('dash-net-profit').textContent = `Rs. ${totalRev - totalExp}`;
+}
+
+function renderStock() {
+  const container = document.getElementById('list-products');
+  container.innerHTML = state.products.map(p => `
+    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex justify-between items-center">
+      <div>
+        <p class="font-black text-lg text-slate-800">${p.name}</p>
+        <p class="text-xs text-slate-400 font-bold mt-0.5">Price: Rs. ${p.sellingPrice} / ${p.unit}</p>
+      </div>
+      <span class="px-3 py-1 text-xs font-black rounded-full ${p.stock < 5 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-700'}">
+        ${p.stock} ${p.unit}
+      </span>
+    </div>
+  `).join('');
+}
+
+function renderVendors() {
+  const container = document.getElementById('list-vendors');
+  container.innerHTML = state.vendors.map(v => `
+    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+      <p class="font-black text-lg text-slate-800">${v.name}</p>
+      <p class="text-xs text-slate-400 font-semibold mt-1"><i class="fa-solid fa-phone mr-1"></i> ${v.phone}</p>
+      <p class="text-xs text-slate-400 font-semibold"><i class="fa-solid fa-location-dot mr-1"></i> ${v.address}</p>
+    </div>
+  `).join('');
+}
+
+function renderTransactions() {
+  const container = document.getElementById('table-transactions');
+  container.innerHTML = state.transactions.map(t => `
+    <tr class="hover:bg-slate-50/80 transition">
+      <td class="p-3.5 text-xs text-slate-400 font-medium">${t.dateStr || ''}</td>
+      <td class="p-3.5 font-bold text-slate-800">${t.vendorName}</td>
+      <td class="p-3.5 text-slate-600 font-medium">${t.productName}</td>
+      <td class="p-3.5 font-black text-blue-600">${t.takenQty}</td>
+      <td class="p-3.5 font-black text-amber-600">${t.returnedQty || 0}</td>
+      <td class="p-3.5 font-black text-emerald-600">${t.soldQty || 0}</td>
+      <td class="p-3.5 font-black text-slate-900">Rs. ${t.revenue || 0}</td>
+    </tr>
+  `).join('');
+}
+
+function renderSavings() {
+  const container = document.getElementById('table-savings');
+  container.innerHTML = state.savings.map(s => {
+    const v = state.vendors.find(v => v.id === s.vendorId);
+    return `
+      <tr class="hover:bg-slate-50/80 transition">
+        <td class="p-3.5 text-xs text-slate-400 font-medium">${s.dateStr}</td>
+        <td class="p-3.5 font-bold text-slate-800">${v ? v.name : 'Unknown'}</td>
+        <td class="p-3.5 font-black text-teal-600">Rs. ${s.amount}</td>
+        <td class="p-3.5 text-slate-500 text-xs">${s.notes || '-'}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function renderExpenses() {
+  const container = document.getElementById('table-expenses');
+  container.innerHTML = state.expenses.map(e => `
+    <tr class="hover:bg-slate-50/80 transition">
+      <td class="p-3.5 text-xs text-slate-400 font-medium">${e.dateStr}</td>
+      <td class="p-3.5 font-bold text-slate-800">${e.title}</td>
+      <td class="p-3.5"><span class="bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md text-xs font-bold">${e.category}</span></td>
+      <td class="p-3.5 font-black text-rose-600">Rs. ${e.amount}</td>
+    </tr>
+  `).join('');
+}
+
+function populateDropdowns() {
+  const vSelects = [document.getElementById('issue-vendor'), document.getElementById('sav-vendor')];
+  vSelects.forEach(s => {
+    if(s) s.innerHTML = state.vendors.map(v => `<option value="${v.id}">${v.name}</option>`).join('');
+  });
+
+  const pSelect = document.getElementById('issue-product');
+  if(pSelect) {
+    pSelect.innerHTML = state.products.map(p => `<option value="${p.id}">${p.name} (In Stock: ${p.stock})</option>`).join('');
+  }
+}
+
+function populateReturnDropdown() {
+  const rSelect = document.getElementById('return-txn');
+  const openTxns = state.transactions.filter(t => t.status === "OPEN");
+  rSelect.innerHTML = openTxns.map(t => 
+    `<option value="${t.id}">${t.vendorName} - ${t.productName} (Taken: ${t.takenQty})</option>`
+  ).join('');
+}
+
+// ================= UI NAVIGATION =================
+const drawer = document.getElementById('drawer');
+const backdrop = document.getElementById('drawer-backdrop');
+
+document.getElementById('menu-toggle').onclick = () => {
+  drawer.classList.remove('-translate-x-full');
+  backdrop.classList.remove('hidden');
+};
+
+const closeDrawer = () => {
+  drawer.classList.add('-translate-x-full');
+  backdrop.classList.add('hidden');
+};
+
+document.getElementById('menu-close').onclick = closeDrawer;
+backdrop.onclick = closeDrawer;
+
+window.navigate = function(secId) {
+  document.querySelectorAll('.view-sec').forEach(s => s.classList.add('hidden'));
+  document.getElementById(`sec-${secId}`).classList.remove('hidden');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  const activeBtn = document.getElementById(`nav-${secId}`);
+  if(activeBtn) activeBtn.classList.add('active');
+  closeDrawer();
+};
+
+window.toggleModal = function(modalId, show) {
+  document.getElementById(modalId).classList.toggle('hidden', !show);
+};

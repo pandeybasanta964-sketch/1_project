@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>1 Project - Business Management</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen">
+
+  <!-- ================= AUTH SCREEN ================= -->
+  <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-indigo-950 to-blue-900">
+    <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl p-8 w-full max-w-md border border-white/20 fade-in">
+      
+      <!-- Logo Header -->
+      <div class="text-center mb-8">
+        <div class="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg shadow-blue-500/30 text-white text-2xl font-black">
+          1P
+        </div>
+        <h1 class="text-3xl font-extrabold text-slate-900">1 Project</h1>
+        <p class="text-slate-500 text-sm mt-1">Village Distribution Management System</p>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" class="space-y-5">
+        <div>
+          <label class="block text-slate-700 text-xs font-bold uppercase tracking-wider mb-2">Admin Email</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+              <i class="fa-solid fa-envelope"></i>
+            </span>
+            <input type="email" id="login-email" required placeholder="admin@example.com" 
+              class="w-full pl-10 pr-4 py-3.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600 focus:border-transparent outline-none transition text-base">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-slate-700 text-xs font-bold uppercase tracking-wider mb-2">Password</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+              <i class="fa-solid fa-lock"></i>
+            </span>
+            <input type="password" id="login-password" required placeholder="••••••••" 
+              class="w-full pl-10 pr-4 py-3.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-600 focus:border-transparent outline-none transition text-base">
+          </div>
+        </div>
+
+        <div id="login-error" class="text-rose-600 text-sm bg-rose-50 p-3 rounded-xl border border-rose-200 hidden flex items-center gap-2">
+          <i class="fa-solid fa-circle-exclamation"></i>
+          <span id="login-error-text">Login failed.</span>
+        </div>
+
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold py-4 rounded-xl shadow-lg shadow-blue-600/30 transition duration-200 text-lg flex items-center justify-center gap-2">
+          <i class="fa-solid fa-right-to-bracket"></i> Log In
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= APP MAIN INTERFACE ================= -->
+  <div id="app-screen" class="hidden">
+    
+    <!-- Top Bar -->
+    <header class="bg-indigo-900 text-white sticky top-0 z-40 shadow-lg border-b border-indigo-800">
+      <div class="max-w-4xl mx-auto px-4 py-3 flex justify-between items-center">
+        <div class="flex items-center gap-3">
+          <button id="menu-toggle" class="p-2 rounded-xl bg-indigo-800/80 hover:bg-indigo-700 active:scale-95 transition text-xl">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <h1 class="text-xl font-black tracking-wide flex items-center gap-2">
+            <span class="bg-blue-500 text-white px-2 py-0.5 rounded-lg text-sm">1P</span> 
+            <span>1 Project</span>
+          </h1>
+        </div>
+        
+        <button id="logout-btn" class="bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/30 px-3 py-1.5 rounded-xl text-sm font-semibold flex items-center gap-1.5 transition active:scale-95">
+          <i class="fa-solid fa-right-from-bracket"></i> Logout
+        </button>
+      </div>
+    </header>
+
+    <!-- Side Navigation Menu -->
+    <div id="drawer-backdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden transition-opacity"></div>
+    
+    <aside id="drawer" class="fixed top-0 left-0 bottom-0 w-72 bg-white z-50 transform -translate-x-full transition-transform duration-300 ease-out shadow-2xl flex flex-col justify-between">
+      <div class="p-4">
+        <!-- Drawer Header -->
+        <div class="flex justify-between items-center mb-6 pb-3 border-b border-slate-100">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-xs">1P</div>
+            <span class="font-extrabold text-lg text-slate-800">Navigation</span>
+          </div>
+          <button id="menu-close" class="p-2 text-slate-400 hover:text-slate-600 rounded-lg text-xl"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <!-- Navigation Links -->
+        <nav class="space-y-1.5">
+          <button onclick="navigate('dashboard')" class="nav-btn active" id="nav-dashboard">
+            <i class="fa-solid fa-chart-pie text-indigo-500"></i> Dashboard
+          </button>
+          <button onclick="navigate('issue')" class="nav-btn" id="nav-issue">
+            <i class="fa-solid fa-truck-ramp-box text-blue-500"></i> Issue Goods
+          </button>
+          <button onclick="navigate('returns')" class="nav-btn" id="nav-returns">
+            <i class="fa-solid fa-rotate-left text-amber-500"></i> Returns
+          </button>
+          <button onclick="navigate('transactions')" class="nav-btn" id="nav-transactions">
+            <i class="fa-solid fa-receipt text-emerald-500"></i> Transactions
+          </button>
+          <button onclick="navigate('stock')" class="nav-btn" id="nav-stock">
+            <i class="fa-solid fa-boxes-stacked text-violet-500"></i> Stock
+          </button>
+          <button onclick="navigate('vendors')" class="nav-btn" id="nav-vendors">
+            <i class="fa-solid fa-users text-sky-500"></i> Vendors
+          </button>
+          <button onclick="navigate('savings')" class="nav-btn" id="nav-savings">
+            <i class="fa-solid fa-piggy-bank text-teal-500"></i> Savings
+          </button>
+          <button onclick="navigate('expenses')" class="nav-btn" id="nav-expenses">
+            <i class="fa-solid fa-wallet text-rose-500"></i> Expenses
+          </button>
+        </nav>
+      </div>
+
+      <div class="p-4 bg-slate-50 border-t border-slate-100 text-xs text-slate-400 text-center font-medium">
+        1 Project Management System v1.0
+      </div>
+    </aside>
+
+    <!-- Main Content Container -->
+    <main class="p-4 max-w-4xl mx-auto pb-12">
+
+      <!-- SECTION: DASHBOARD -->
+      <section id="sec-dashboard" class="view-sec">
+        <h2 class="text-2xl font-black text-slate-800 mb-4 flex items-center gap-2">
+          <i class="fa-solid fa-chart-pie text-indigo-600"></i> Dashboard Overview
+        </h2>
+        
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-6">
+          <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 border-l-4 border-l-blue-600">
+            <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Today's Revenue</p>
+            <p id="dash-today-rev" class="text-2xl font-black text-blue-900 mt-1">Rs. 0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 border-l-4 border-l-emerald-500">
+            <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Today's Txns</p>
+            <p id="dash-today-count" class="text-2xl font-black text-slate-800 mt-1">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 border-l-4 border-l-sky-500">
+            <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Active Vendors</p>
+            <p id="dash-vendors" class="text-2xl font-black text-slate-800 mt-1">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 border-l-4 border-l-violet-500">
+            <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Stock Items</p>
+            <p id="dash-stock" class="text-2xl font-black text-slate-800 mt-1">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 border-l-4 border-l-indigo-600">
+            <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Total Revenue</p>
+            <p id="dash-month-rev" class="text-2xl font-black text-slate-800 mt-1">Rs. 0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 border-l-4 border-l-teal-500">
+            <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Net Profit</p>
+            <p id="dash-net-profit" class="text-2xl font-black text-teal-600 mt-1">Rs. 0</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION: ISSUE GOODS -->
+      <section id="sec-issue" class="view-sec hidden">
+        <h2 class="text-2xl font-black text-slate-800 mb-4 flex items-center gap-2">
+          <i class="fa-solid fa-truck-ramp-box text-blue-600"></i> Issue Goods to Vendor
+        </h2>
+        
+        <form id="form-issue" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Select Vendor</label>
+            <select id="issue-vendor" required class="w-full p-3.5 border border-slate-200 rounded-xl bg-slate-50 text-base outline-none focus:ring-2 focus:ring-blue-600"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Select Product</label>
+            <select id="issue-product" required class="w-full p-3.5 border border-slate-200 rounded-xl bg-slate-50 text-base outline-none focus:ring-2 focus:ring-blue-600"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Quantity Taken</label>
+            <input type="number" id="issue-qty" min="1" step="any" required placeholder="0" 
+              class="w-full p-3.5 border border-slate-200 rounded-xl text-base outline-none focus:ring-2 focus:ring-blue-600">
+          </div>
+          <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold py-4 rounded-xl shadow-lg shadow-blue-600/20 text-base flex items-center justify-center gap-2 transition">
+            <i class="fa-solid fa-check"></i> Confirm & Issue Stock
+          </button>
+        </form>
+      </section>
+
+      <!-- SECTION: RETURNS -->
+      <section id="sec-returns" class="view-sec hidden">
+        <h2 class="text-2xl font-black text-slate-800 mb-4 flex items-center gap-2">
+          <i class="fa-solid fa-rotate-left text-amber-500"></i> Return Unsold Goods
+        </h2>
+        
+        <form id="form-return" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Select Active Transaction</label>
+            <select id="return-txn" required class="w-full p-3.5 border border-slate-200 rounded-xl bg-slate-50 text-base outline-none focus:ring-2 focus:ring-amber-500"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Quantity Returned</label>
+            <input type="number" id="return-qty" min="0" step="any" required placeholder="0" 
+              class="w-full p-3.5 border border-slate-200 rounded-xl text-base outline-none focus:ring-2 focus:ring-amber-500">
+          </div>
+          <button type="submit" class="w-full bg-amber-500 hover:bg-amber-600 active:scale-[0.98] text-white font-bold py-4 rounded-xl shadow-lg shadow-amber-500/20 text-base flex items-center justify-center gap-2 transition">
+            <i class="fa-solid fa-calculator"></i> Process Return & Calculate
+          </button>
+        </form>
+      </section>
+
+      <!-- SECTION: TRANSACTIONS -->
+      <section id="sec-transactions" class="view-sec hidden">
+        <h2 class="text-2xl font-black text-slate-800 mb-4 flex items-center gap-2">
+          <i class="fa-solid fa-receipt text-emerald-600"></i> Transaction Records
+        </h2>
+        
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 border-b border-slate-100 text-slate-500 font-bold uppercase text-[10px] tracking-wider">
+                <tr>
+                  <th class="p-3.5">Date</th>
+                  <th class="p-3.5">Vendor</th>
+                  <th class="p-3.5">Product</th>
+                  <th class="p-3.5">Taken</th>
+                  <th class="p-3.5">Returned</th>
+                  <th class="p-3.5">Sold</th>
+                  <th class="p-3.5">Revenue</th>
+                </tr>
+              </thead>
+              <tbody id="table-transactions" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION: STOCK MANAGEMENT -->
+      <section id="sec-stock" class="view-sec hidden">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-2xl font-black text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-boxes-stacked text-violet-600"></i> Stock Inventory
+          </h2>
+          <button onclick="toggleModal('modal-product', true)" class="bg-violet-600 hover:bg-violet-700 text-white px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-1.5 shadow-sm active:scale-95 transition">
+            <i class="fa-solid fa-plus"></i> Add Product
+          </button>
+        </div>
+        <div class="grid gap-3" id="list-products"></div>
+      </section>
+
+      <!-- SECTION: VENDORS -->
+      <section id="sec-vendors" class="view-sec hidden">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-2xl font-black text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-users text-sky-600"></i> Vendors Directory
+          </h2>
+          <button onclick="toggleModal('modal-vendor', true)" class="bg-sky-600 hover:bg-sky-700 text-white px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-1.5 shadow-sm active:scale-95 transition">
+            <i class="fa-solid fa-user-plus"></i> Add Vendor
+          </button>
+        </div>
+        <div class="grid gap-3" id="list-vendors"></div>
+      </section>
+
+      <!-- SECTION: SAVINGS -->
+      <section id="sec-savings" class="view-sec hidden">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-2xl font-black text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-piggy-bank text-teal-600"></i> Vendor Savings
+          </h2>
+          <button onclick="toggleModal('modal-saving', true)" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-1.5 shadow-sm active:scale-95 transition">
+            <i class="fa-solid fa-plus"></i> Deposit Savings
+          </button>
+        </div>
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 border-b border-slate-100 text-slate-500 font-bold uppercase text-[10px] tracking-wider">
+                <tr>
+                  <th class="p-3.5">Date</th>
+                  <th class="p-3.5">Vendor</th>
+                  <th class="p-3.5">Amount</th>
+                  <th class="p-3.5">Notes</th>
+                </tr>
+              </thead>
+              <tbody id="table-savings" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION: EXPENSES -->
+      <section id="sec-expenses" class="view-sec hidden">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-2xl font-black text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-wallet text-rose-600"></i> Business Expenses
+          </h2>
+          <button onclick="toggleModal('modal-expense', true)" class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2.5 rounded-xl font-bold text-sm flex items-center gap-1.5 shadow-sm active:scale-95 transition">
+            <i class="fa-solid fa-plus"></i> Log Expense
+          </button>
+        </div>
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 border-b border-slate-100 text-slate-500 font-bold uppercase text-[10px] tracking-wider">
+                <tr>
+                  <th class="p-3.5">Date</th>
+                  <th class="p-3.5">Title</th>
+                  <th class="p-3.5">Category</th>
+                  <th class="p-3.5">Amount</th>
+                </tr>
+              </thead>
+              <tbody id="table-expenses" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ================= MODALS ================= -->
+
+  <!-- Modal: Product -->
+  <div id="modal-product" class="modal-backdrop hidden">
+    <div class="bg-white rounded-3xl p-6 w-full max-w-md space-y-4 shadow-2xl fade-in">
+      <h3 class="text-xl font-black text-slate-800">Add New Product</h3>
+      <input type="text" id="prod-name" placeholder="Product Name" class="input-field">
+      <div class="grid grid-cols-2 gap-3">
+        <input type="number" id="prod-stock" placeholder="Stock Quantity" class="input-field">
+        <input type="text" id="prod-unit" placeholder="Unit (kg, pcs)" class="input-field">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <input type="number" id="prod-buy" placeholder="Buying Price" class="input-field">
+        <input type="number" id="prod-sell" placeholder="Selling Price" class="input-field">
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="toggleModal('modal-product', false)" class="px-4 py-2.5 border rounded-xl font-semibold text-slate-600">Cancel</button>
+        <button id="btn-save-prod" class="px-5 py-2.5 bg-violet-600 hover:bg-violet-700 text-white font-bold rounded-xl shadow-md">Save Product</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Vendor -->
+  <div id="modal-vendor" class="modal-backdrop hidden">
+    <div class="bg-white rounded-3xl p-6 w-full max-w-md space-y-4 shadow-2xl fade-in">
+      <h3 class="text-xl font-black text-slate-800">Add New Vendor</h3>
+      <input type="text" id="v-name" placeholder="Vendor Full Name" class="input-field">
+      <input type="tel" id="v-phone" placeholder="Phone Number" class="input-field">
+      <input type="text" id="v-address" placeholder="Address / Location" class="input-field">
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="toggleModal('modal-vendor', false)" class="px-4 py-2.5 border rounded-xl font-semibold text-slate-600">Cancel</button>
+        <button id="btn-save-vendor" class="px-5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font
